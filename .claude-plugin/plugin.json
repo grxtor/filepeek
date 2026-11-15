@@ -1,0 +1,8 @@
+{
+  "name": "filepeek",
+  "version": "1.0.0",
+  "description": "Makes file paths, images and links in Claude's replies clickable: hover to highlight, click to open, images preview in a side pane. macOS, Windows and Linux.",
+  "author": { "name": "grxtor" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

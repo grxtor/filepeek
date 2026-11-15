@@ -1,0 +1,13 @@
+{
+  "name": "filepeek",
+  "description": "filepeek: clickable files, images and links in Claude Code replies",
+  "owner": {
+    "name": "grxtor"
+  },
+  "plugins": [
+    {
+      "name": "filepeek",
+      "source": "./"
+    }
+  ]
+}

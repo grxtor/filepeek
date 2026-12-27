@@ -4,6 +4,7 @@ A Claude Code mod that makes the files, images and links in Claude's replies cli
 
 - **Paths become links.** Absolute paths (`/Users/…`, `/home/…`, `C:\…`, `~/…`) and URLs in a reply are drawn as links in code colour, so you can tell they are clickable.
 - **A row for every file.** Under each reply, every file, folder or URL it mentions that exists gets its own row: an icon, the name and the folder. The row lights up when the pointer is over it, and a click opens it.
+- **Show in Finder / Explorer / folder.** Each file's row ends with a button that shows the file in its folder. Files Claude sends you get the same row.
 - **Images open in a side pane.** Click an image and it opens in a pane next to the chat, with buttons to open it in its app or show it in its folder (plus Quick Look on macOS). Other files open in their default app, folders in your file manager, URLs in your browser.
 - **Works on macOS, Windows and Linux.**
 - **English and Turkish.** The text follows Claude Code's language setting, or your locale when that setting is empty.
@@ -11,8 +12,8 @@ A Claude Code mod that makes the files, images and links in Claude's replies cli
 ```
 ⏺ The before/after board is ready: `/Users/me/Desktop/board.jpg`
 
-  ⎿  📷 board.jpg  ~/Desktop
-     📄 notes.md  ~/projects/catalog
+  ⎿  📷 board.jpg  ~/Desktop  ↗ Show in Finder
+     📄 notes.md  ~/projects/catalog  ↗ Show in Finder
      🔗 example.com/docs
 ```
 
@@ -48,7 +49,7 @@ In the desktop app, where `/plugin` does not run: click + next to the prompt box
 
 ## Türkçe
 
-Claude'un yanıtlarındaki dosya yollarını, görselleri ve linkleri tıklanabilir yapar. Her yanıtın altında, geçen her dosya için bir satır çıkar. Satır, üzerine gelince yanar, tıklayınca açılır. Görseller yan panelde açılır. Claude Code'un dil ayarı Türkçeyse arayüz Türkçe görünür. Kurulum yukarıdaki satırla yapılır. Panel komutu `/peek`.
+Claude'un yanıtlarındaki dosya yollarını, görselleri ve linkleri tıklanabilir yapar. Her yanıtın altında, geçen her dosya için bir satır çıkar. Satır, üzerine gelince yanar, tıklayınca açılır; sonundaki düğme dosyayı klasöründe (Finder'da) gösterir. Görseller yan panelde açılır. Claude Code'un dil ayarı Türkçeyse arayüz Türkçe görünür. Kurulum yukarıdaki satırla yapılır. Panel komutu `/peek`.
 
 ## License
 

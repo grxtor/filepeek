@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, RenderComponent, RenderInput } from 'claude-code'
 
 import type { Preview } from '../types'
 
@@ -86,7 +86,7 @@ const TEXT = {
     title: 'Preview',
     empty: 'Click an image path in a reply to preview it here. Links and other files open in their own app.',
     open: 'Open',
-    reveal: { mac: 'Finder', win: 'Explorer', linux: 'Folder' },
+    reveal: { mac: 'Show in Finder', win: 'Show in Explorer', linux: 'Show in folder' },
     recent: 'Recent images',
     preparing: 'Preparing…',
     failed: 'Preview failed: ',
@@ -106,7 +106,7 @@ const TEXT = {
     title: 'Önizleme',
     empty: 'Mesajlardaki bir görsel yoluna tıkla, burada açılır. Linkler ve diğer dosyalar kendi uygulamasında açılır.',
     open: 'Aç',
-    reveal: { mac: 'Finder', win: 'Gezgin', linux: 'Klasör' },
+    reveal: { mac: "Finder'da göster", win: 'Klasörde göster', linux: 'Klasörde göster' },
     recent: 'Son görseller',
     preparing: 'Hazırlanıyor…',
     failed: 'Önizleme üretilemedi: ',
@@ -366,6 +366,34 @@ async function detectLang($: EngineInterface): Promise<Lang> {
   return /^tr/i.test(locale) ? 'tr' : 'en'
 }
 
+/** One row per target: a click on the name opens it; a file also has a button that shows it in its folder. */
+function targetRows($: EngineInterface, e: RenderInput<RenderComponent, 'terminal'>, list: Target[]) {
+  if (list.length === 0) return null
+  const { Box, Text, Button } = $.ui.resolve(e)
+  const shown = list.slice(0, ROWS_MAX)
+  const press = (x: Target) => () =>
+    void (x.kind === 'url' ? openTarget($, x.url) : x.kind === 'file' && IMAGE.test(x.path) ? showImage($, x.path) : openTarget($, x.path))
+  return (
+    <Box flexDirection="column" marginTop={1}>
+      {shown.map((x, i) => (
+        <Box key={`r-${i}`} flexDirection="row">
+          <Text dimColor>{i === 0 ? '  ⎿  ' : '     '}</Text>
+          <Button key={`f-${x.kind === 'url' ? x.url : x.path}`} plain onPress={press(x)}>
+            {`${icon(x)} ${x.kind === 'url' ? hostOf(x.url) : baseName(x.path)}`}
+            <Text dimColor>{x.kind === 'url' ? '' : `  ${shortDir(x.path)}`}</Text>
+          </Button>
+          {x.kind === 'file' && (
+            <Box marginLeft={2} flexShrink={0}>
+              <Button key={`d-${x.path}`} plain dimColor onPress={() => void reveal($, x.path)}>{`↗ ${t().reveal[platform]}`}</Button>
+            </Box>
+          )}
+        </Box>
+      ))}
+      {list.length > shown.length && <Text dimColor>{`     ${t().more(list.length - shown.length)}`}</Text>}
+    </Box>
+  )
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -403,10 +431,8 @@ export const register: Register = on => {
     const text = linkify(e.props.text)
     const list = await targets($, collect(e.props.text))
     if (!text && list.length === 0) return next(e)
-    const { Box, Text, Markdown, Button } = $.ui.resolve(e)
-    const shown = list.slice(0, ROWS_MAX)
-    const press = (x: Target) => () =>
-      void (x.kind === 'url' ? openTarget($, x.url) : x.kind === 'file' && IMAGE.test(x.path) ? showImage($, x.path) : openTarget($, x.path))
+    const { Box, Text, Markdown } = $.ui.resolve(e)
+    const rows = targetRows($, e, list)
     return (
       <Box flexDirection="column">
         <Box flexDirection="row">
@@ -417,20 +443,22 @@ export const register: Register = on => {
             <Markdown key={`m-${e.requestId}`} text={text ?? e.props.text} onLinkPress={link => void handleLink($, link.href)} />
           </Box>
         </Box>
-        {shown.length > 0 && (
-          <Box flexDirection="column" marginTop={1}>
-            {shown.map((x, i) => (
-              <Box key={`r-${i}`} flexDirection="row">
-                <Text dimColor>{i === 0 ? '  ⎿  ' : '     '}</Text>
-                <Button key={`f-${x.kind === 'url' ? x.url : x.path}`} plain onPress={press(x)}>
-                  {`${icon(x)} ${x.kind === 'url' ? hostOf(x.url) : baseName(x.path)}`}
-                  <Text dimColor>{x.kind === 'url' ? '' : `  ${shortDir(x.path)}`}</Text>
-                </Button>
-              </Box>
-            ))}
-            {list.length > shown.length && <Text dimColor>{`     ${t().more(list.length - shown.length)}`}</Text>}
-          </Box>
-        )}
+        {rows}
+      </Box>
+    )
+  })
+
+  // Files Claude sends with SendUserFile get the same rows under the tool's own result.
+  on('ui.render', { component: 'ToolResult', props: { tool: 'SendUserFile' } }, async ($, e, next) => {
+    if (e.surface !== 'terminal' || e.props.isErrored) return next(e)
+    const sent = (e.props.output as { attachments?: { path: string }[] } | undefined)?.attachments ?? []
+    const list = await targets($, sent.map((a, at) => ({ kind: 'path' as const, value: a.path, at })))
+    if (list.length === 0) return next(e)
+    const { Box } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="column">
+        {await next(e)}
+        {targetRows($, e, list)}
       </Box>
     )
   })

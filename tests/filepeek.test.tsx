@@ -54,9 +54,37 @@ test('an existing file and a URL get a clickable row under the reply, a missing 
   })
   const ui = await $.ui.mount(MESSAGE('Report `/home/me/report.pdf`, missing `/home/me/gone.png`, site https://example.com/a'))
   const rows = await ui.findAll({ type: 'Button' })
-  expect(rows).toHaveLength(2)
+  expect(rows).toHaveLength(3)
   expect(rows[0]?.text).toContain('report.pdf')
-  expect(rows[1]?.text).toContain('example.com/a')
+  expect(rows[1]?.text).toContain('Show in')
+  expect(rows[2]?.text).toContain('example.com/a')
+  await ui.unmount()
+})
+
+test('a file sent with SendUserFile gets a row, and its button shows it in the folder', async ($, on) => {
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+  on('fs.stat', () => ({ value: { kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false } }))
+  const ran: string[][] = []
+  on('process.run', ($, e) => {
+    ran.push([...e.argv])
+    return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  const path = '/home/me/out/clip one.mp4'
+  const ui = await $.ui.mount({
+    plugin: 'filepeek',
+    component: 'ToolResult',
+    requestId: 'tool-1',
+    surface: 'terminal',
+    props: { tool_use_id: 'tool-1', tool: 'SendUserFile', output: { attachments: [{ path, size: 1, isImage: false }] }, isErrored: false },
+  })
+  expect(await ui.find({ type: 'Text', text: /engine/ })).toBeDefined()
+  expect((await ui.find({ key: `f-${path}` }))?.text).toContain('clip one.mp4')
+  await ui.press({ key: `d-${path}` })
+  // session.start has not run here, so the platform is the Linux default: the folder itself is opened
+  expect(ran).toEqual([['xdg-open', '/home/me/out']])
   await ui.unmount()
 })
 
